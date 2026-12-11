@@ -182,6 +182,26 @@ Six presets ship with the repo (`gcf brands`): `aurora`, `sunset`, `verde`, `tid
 set colours, logo and fonts, and pass `--brand path/to/brand_kit.yaml` — or set
 `render.brand` in `config.yaml`.
 
+**Only have a logo?** Build the kit from it:
+
+```bash
+gcf brand-from-logo logo.png --name "Acme"   # → brands/acme/brand.yaml + preview.png
+gcf create --product "Trail shoes" --brand logo.png   # or pass the logo directly
+```
+
+The background of a JPG or flat-colour logo is removed, the logo's colours are clustered
+in CIE Lab, and roles are assigned like a designer would. The prominent colour that can
+carry white text becomes `primary`, and the colour furthest in hue becomes the `accent`
+for CTAs and badges. Any missing role is derived from the primary hue. `dark`, `paper` and
+`ink` are tinted to match, then pushed until they pass WCAG contrast:
+
+- body text: 7:1;
+- CTA on dark: 4.5:1;
+- white on primary: 3:1.
+
+A dark logo also gets a white version for dark canvases. The Streamlit app offers the
+same step as **Brand kit → From my logo…**.
+
 ## How it works
 
 ```mermaid
@@ -250,6 +270,7 @@ See [docs/CREATIVE_ENGINE.md](docs/CREATIVE_ENGINE.md) for the full reference.
 | `gcf render` | Any CSV/TSV with a `headline` column → images |
 | `gcf demo` | Rebuild the proof images in `docs/demo` from `examples/` |
 | `gcf showcase` | Rebuild the showcase (`--readme-assets` for the hero images) |
+| `gcf brand-from-logo` | Logo → contrast-checked brand kit (`brand.yaml`, logo variants, preview) |
 | `gcf templates` · `gcf formats` · `gcf brands` | List what's available |
 | `gcf google-ads pull` · `gcf meta-ads pull` | Pull performance into the unified schema |
 | `gcf sheets push` | Push outputs to Google Sheets |
@@ -278,7 +299,7 @@ that uploads a rendered gallery as a build artifact.
 
 - Carousel sequences (multi-card stories with consistent art direction)
 - Direct upload to Meta / Google Ads as paused drafts
-- Brand-kit extraction from a website or logo
+- Brand-kit extraction from a website (from a logo: done, `gcf brand-from-logo`)
 - A/B-test analytics in the Learning Board
 
 Ideas and PRs welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).

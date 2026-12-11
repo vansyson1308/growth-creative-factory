@@ -157,6 +157,28 @@ Có sẵn 6 preset (`gcf brands`). Với thương hiệu của bạn: sao chép
 [`examples/brand_kit.yaml`](examples/brand_kit.yaml), chỉnh màu, logo, font rồi truyền
 `--brand duong/dan/brand_kit.yaml` (hoặc đặt `render.brand` trong `config.yaml`).
 
+**Chỉ có logo?** Tạo brand kit từ logo:
+
+```bash
+gcf brand-from-logo logo.png --name "Acme"   # → brands/acme/brand.yaml + preview.png
+gcf create --product "Giày chạy bộ" --brand logo.png   # hoặc truyền thẳng file logo
+```
+
+Công cụ làm các bước sau:
+
+- Tự xoá nền trắng hoặc nền một màu của logo JPG.
+- Gom màu của logo trong không gian CIE Lab.
+- Gán vai trò như một designer:
+  - màu nổi bật mang được chữ trắng làm `primary`;
+  - màu khác tông nhiều nhất làm `accent` cho nút CTA và badge.
+- Pha `dark`, `paper`, `ink` theo tông chính.
+- Chỉnh độ sáng đến khi đạt tương phản WCAG:
+  - chữ thường 7:1;
+  - CTA trên nền tối 4.5:1.
+- Logo tối được tạo thêm bản trắng để dùng trên nền tối.
+
+Trong app Streamlit, chọn **Brand kit → From my logo…**.
+
 ## Chế độ live (Claude)
 
 ```bash

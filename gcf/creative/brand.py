@@ -114,11 +114,32 @@ PRESETS: Dict[str, BrandKit] = {
 
 DEFAULT_BRAND = "aurora"
 
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def _kit_from_logo(path: Path) -> Path:
+    """Extract a kit from a logo image into a per-file cache; return its YAML."""
+    import hashlib
+    import tempfile
+
+    from gcf.creative.brand_extract import extract_brand, save_brand
+
+    digest = hashlib.sha1(path.read_bytes()).hexdigest()[:12]
+    out = Path(tempfile.gettempdir()) / f"gcf-brand-{digest}"
+    yml = out / "brand.yaml"
+    if not yml.is_file():
+        name = path.stem.replace("_", " ").replace("-", " ").strip().title()
+        save_brand(extract_brand(path, name=name), out)
+    return yml
+
 
 def load_brand(
     value: Any = None, overrides: Optional[Dict[str, Any]] = None
 ) -> BrandKit:
-    """Resolve a brand kit from a preset name, YAML path, dict or BrandKit.
+    """Resolve a brand kit from a preset name, YAML path, logo image, dict or BrandKit.
+
+    A logo image (PNG/JPG/WebP) is turned into a kit with
+    :func:`gcf.creative.brand_extract.extract_brand`.
 
     ``overrides`` (e.g. ``{"name": "Acme"}``) are applied last.
     """
@@ -139,8 +160,10 @@ def load_brand(
             if not p.is_file():
                 raise ValueError(
                     f"Unknown brand kit {value!r}: not a preset "
-                    f"({', '.join(PRESETS)}) and no such YAML file."
+                    f"({', '.join(PRESETS)}) and no such YAML or logo file."
                 )
+            if p.suffix.lower() in IMAGE_SUFFIXES:
+                p = _kit_from_logo(p)
             data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
             if not isinstance(data, dict):
                 raise ValueError(f"Brand kit file {p} must contain a mapping.")
