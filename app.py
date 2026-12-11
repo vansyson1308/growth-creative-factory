@@ -502,6 +502,47 @@ def _session_dir(kind: str) -> Path:
     return Path("output") / "app" / st.session_state.session_uid / kind
 
 
+_FROM_LOGO = "__logo__"
+
+
+def _brand_from_logo_ui(key: str):
+    """Upload a logo → extracted brand kit (path to its YAML), with swatches."""
+    from gcf.creative.brand_extract import extract_brand, save_brand
+
+    up = st.file_uploader(
+        "Logo (PNG, JPG or WebP)",
+        type=["png", "jpg", "jpeg", "webp"],
+        key=f"{key}_logo",
+    )
+    if up is None:
+        st.caption("Upload a logo to build a brand kit from its colours.")
+        return None
+    name = st.text_input("Brand name", Path(up.name).stem.title(), key=f"{key}_lname")
+    try:
+        result = extract_brand(io.BytesIO(up.getvalue()), name=name)
+    except (ValueError, OSError) as exc:
+        st.error(f"Could not read colours from this image: {exc}")
+        return None
+    out = (
+        Path("output")
+        / "brands"
+        / uuid.uuid5(uuid.NAMESPACE_URL, up.name + name).hex[:10]
+    )
+    path = save_brand(result, out)
+    kit = result.kit
+    chips = "".join(
+        f'<span style="display:inline-block;width:64px;margin-right:6px;'
+        f'font-size:11px;text-align:center"><span style="display:block;height:28px;'
+        f'border-radius:6px;background:{getattr(kit, k)};border:1px solid #0002"></span>'
+        f"{k}</span>"
+        for k in ("primary", "secondary", "accent", "dark", "paper", "ink")
+    )
+    st.markdown(chips, unsafe_allow_html=True)
+    for note in result.notes:
+        st.caption(note)
+    return str(path)
+
+
 def _render_controls(
     key: str, default_max: int = 12, show_max: bool = True
 ) -> RenderConfig:
@@ -513,7 +554,7 @@ def _render_controls(
     )
     c1, c2, c3 = st.columns([1, 2, 2])
     with c1:
-        brand_keys = list(PRESETS)
+        brand_keys = list(PRESETS) + [_FROM_LOGO]
         default_brand = (
             str(cfg_render.brand) if str(cfg_render.brand) in PRESETS else "aurora"
         )
@@ -521,9 +562,13 @@ def _render_controls(
             "Brand kit",
             brand_keys,
             index=brand_keys.index(default_brand),
-            format_func=lambda k: f"{PRESETS[k].name} ({k})",
+            format_func=lambda k: (
+                "From my logo…" if k == _FROM_LOGO else f"{PRESETS[k].name} ({k})"
+            ),
             key=f"{key}_brand",
         )
+    if brand == _FROM_LOGO:
+        brand = _brand_from_logo_ui(key) or "aurora"
     with c2:
         formats = st.multiselect(
             "Formats",

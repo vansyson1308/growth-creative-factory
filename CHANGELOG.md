@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `gcf brand-from-logo LOGO` builds a contrast-checked brand kit from a logo image:
+  - Background: a flat or white background is keyed out, with anti-aliased edges un-blended.
+  - Palette: colours are clustered in CIE Lab, and roles (primary, secondary, accent) are
+    assigned by prominence, hue distance and whether white text reads on them.
+  - Canvases: dark, paper and ink are tinted with the primary hue and adjusted to meet WCAG
+    contrast.
+  - Output: `brand.yaml`, `logo.png`, `logo-dark.png` and a two-template `preview.png`.
+- `--brand` (and `load_brand`) accept a logo image directly. The Streamlit app adds
+  **Brand kit → From my logo…** with an uploader and colour chips.
 - `gcf demo` rebuilds the README proof set in `docs/demo` from `examples/`:
   - before→after board (underperforming ads, their diagnosis, and the new creatives)
   - 75-image run mosaic with measured timings

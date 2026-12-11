@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import click
 
 from gcf import __version__
@@ -95,7 +97,9 @@ _render_options = [
         help="Comma list of templates (default: rotate all)",
     ),
     click.option(
-        "--brand", default=None, help="Brand preset name or path to brand YAML"
+        "--brand",
+        default=None,
+        help="Brand preset name, path to brand YAML, or a logo image (PNG/JPG)",
     ),
     click.option("--image-format", type=click.Choice(["png", "jpg"]), default=None),
 ]
@@ -451,7 +455,75 @@ def brands_cmd():
         )
     click.echo(
         "\n  Custom kit: copy examples/brand_kit.yaml and pass --brand path/to/it.yaml"
+        "\n  From a logo: gcf brand-from-logo logo.png --name Acme"
     )
+
+
+@cli.command("brand-from-logo")
+@click.argument("logo", type=click.Path(exists=True, dir_okay=False))
+@click.option("--name", default="", help="Brand name (default: the file name)")
+@click.option(
+    "--out",
+    "output_dir",
+    default=None,
+    help="Folder for brand.yaml and the logo files (default: brands/<name>)",
+)
+@click.option(
+    "--preview/--no-preview",
+    default=True,
+    show_default=True,
+    help="Render preview.png with two templates in the new kit",
+)
+def brand_from_logo_cmd(logo, name, output_dir, preview):
+    """Build a contrast-checked brand kit from a logo image."""
+    from gcf.creative.brand_extract import extract_brand, save_brand
+    from gcf.creative.engine import slugify
+
+    name = name or Path(logo).stem.replace("_", " ").replace("-", " ").strip().title()
+    try:
+        result = extract_brand(logo, name=name)
+    except (ValueError, OSError) as exc:
+        raise click.BadParameter(str(exc), param_hint="LOGO")
+    out = Path(output_dir or Path("brands") / slugify(name, "brand"))
+    path = save_brand(result, out)
+
+    click.echo(f"🎨 {name} — colours found in the logo:")
+    for s in result.swatches[:6]:
+        click.echo(f"   {s.hex}  {s.share:>4.0%}")
+    kit = result.kit
+    click.echo("\n   Roles")
+    for key in ("primary", "secondary", "accent", "dark", "paper", "ink"):
+        click.echo(f"   {key:<10}{getattr(kit, key)}")
+    click.echo("\n   Contrast (WCAG)")
+    for label, ratio in result.contrast.items():
+        click.echo(f"   {label:<17}{ratio:>5.1f}:1")
+    for note in result.notes:
+        click.echo(f"   • {note}")
+    if preview:
+        from PIL import Image
+
+        from gcf.creative import Creative, load_brand, render_creative
+
+        kit_loaded = load_brand(str(path))
+        sample = Creative(
+            headline="New season, 30% off",
+            description="Everything you love, ready to ship today.",
+            cta="Shop now",
+        )
+        tiles = [
+            render_creative(sample, template=t, fmt="square", brand=kit_loaded)
+            for t in ("bold", "editorial")
+        ]
+        side = 720
+        sheet = Image.new("RGB", (side * len(tiles), side), "white")
+        for i, tile in enumerate(tiles):
+            sheet.paste(
+                tile.convert("RGB").resize((side, side), Image.LANCZOS), (i * side, 0)
+            )
+        sheet.save(out / "preview.png")
+        click.echo(f"\n🖼  Preview: {out / 'preview.png'}")
+    click.echo(f"✅ Brand kit: {path}")
+    click.echo(f'   Use it: gcf create --product "..." --brand {path}')
 
 
 @cli.command("ingest-results")
